@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>パスワード生成器｜安全なパスワードをワンクリック作成</title>
+<meta name="description" content="暗号学的に安全なパスワードをブラウザ内で生成。長さ・文字種を自由に設定。パスワード強度もリアルタイム判定。データ送信なし。">
+<meta property="og:title" content="パスワード生成器｜安全なパスワードをワンクリック作成">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔐</text></svg>">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f0f2f5;--card:#fff;--text:#111827;--text2:#4b5563;--text3:#9ca3af;
+  --accent:#0ea5e9;--accent-d:#0284c7;--accent-l:#e0f2fe;--accent-xl:#f0f9ff;
+  --red:#ef4444;--red-l:#fee2e2;--green:#22c55e;--green-l:#dcfce7;
+  --amber:#f59e0b;--amber-l:#fef3c7;--blue:#3b82f6;
+  --border:#e5e7eb;--shadow:0 1px 3px rgba(0,0,0,0.06);--shadow-md:0 4px 12px rgba(0,0,0,0.08);--shadow-lg:0 8px 25px rgba(0,0,0,0.1);
+  --r:14px;--font:'Noto Sans JP',-apple-system,sans-serif;--mono:'JetBrains Mono',monospace;
+  --ease:0.25s cubic-bezier(0.4,0,0.2,1)
+}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;line-height:1.7;font-size:14px;-webkit-font-smoothing:antialiased}
+.hero{background:linear-gradient(135deg,#0c4a6e 0%,#0284c7 50%,#38bdf8 100%);color:#fff;padding:48px 20px 60px;text-align:center;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;top:-40%;right:-20%;width:500px;height:500px;background:radial-gradient(circle,rgba(255,255,255,0.07) 0%,transparent 70%);border-radius:50%}
+.hero *{position:relative;z-index:1}
+.hero-icon{font-size:48px;margin-bottom:8px;display:block}
+.hero h1{font-size:30px;font-weight:900;letter-spacing:-0.5px;margin-bottom:6px}
+.hero p{font-size:14px;opacity:0.9;max-width:400px;margin:0 auto}
+
+.container{max-width:600px;margin:0 auto;padding:0 16px 60px}
+
+/* Password Display */
+.pw-panel{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow-lg);margin:-32px auto 0;padding:24px;position:relative;z-index:10}
+.pw-display{background:#1e293b;border-radius:12px;padding:20px;position:relative;min-height:72px;display:flex;align-items:center}
+.pw-text{font-family:var(--mono);font-size:22px;color:#f1f5f9;word-break:break-all;line-height:1.5;flex:1;letter-spacing:1px;user-select:all}
+.pw-text .ch-upper{color:#60a5fa}
+.pw-text .ch-lower{color:#f1f5f9}
+.pw-text .ch-digit{color:#fbbf24}
+.pw-text .ch-symbol{color:#f87171}
+.pw-actions{display:flex;gap:8px;margin-top:14px}
+.pw-btn{flex:1;padding:12px;border:none;border-radius:10px;font-family:var(--font);font-size:14px;font-weight:700;cursor:pointer;transition:all var(--ease);display:flex;align-items:center;justify-content:center;gap:6px}
+.pw-btn-copy{background:var(--accent);color:#fff}
+.pw-btn-copy:hover{background:var(--accent-d)}
+.pw-btn-copy.copied{background:var(--green)}
+.pw-btn-gen{background:var(--bg);color:var(--text);border:1.5px solid var(--border)}
+.pw-btn-gen:hover{border-color:var(--accent);color:var(--accent)}
+
+/* Strength */
+.strength{margin-top:16px}
+.str-bar-bg{height:6px;background:var(--border);border-radius:3px;overflow:hidden}
+.str-bar{height:100%;border-radius:3px;transition:width 0.4s ease,background 0.4s ease}
+.str-label{display:flex;justify-content:space-between;margin-top:6px;font-size:12px}
+.str-text{font-weight:700}
+.str-bits{color:var(--text3)}
+
+/* Options */
+.options{margin-top:24px}
+.opt-section{background:var(--card);border:1.5px solid var(--border);border-radius:var(--r);padding:20px;box-shadow:var(--shadow);margin-bottom:12px}
+.opt-title{font-size:12px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:14px}
+.opt-row{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)}
+.opt-row:last-child{border-bottom:none}
+.opt-row label{font-size:14px;font-weight:500;display:flex;align-items:center;gap:8px}
+.opt-row label span{font-size:12px;color:var(--text3)}
+
+/* Slider */
+.slider-wrap{display:flex;align-items:center;gap:12px}
+.slider-wrap input[type=range]{flex:1;height:6px;-webkit-appearance:none;background:var(--border);border-radius:3px;outline:none}
+.slider-wrap input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--accent);cursor:pointer;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,0.2)}
+.slider-val{min-width:40px;text-align:center;font-size:20px;font-weight:900;color:var(--accent)}
+
+/* Toggle */
+.toggle{position:relative;width:44px;height:24px;flex-shrink:0}
+.toggle input{opacity:0;width:0;height:0}
+.toggle .slider{position:absolute;inset:0;background:var(--border);border-radius:24px;cursor:pointer;transition:var(--ease)}
+.toggle .slider::before{content:'';position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:var(--ease);box-shadow:0 1px 3px rgba(0,0,0,0.15)}
+.toggle input:checked+.slider{background:var(--accent)}
+.toggle input:checked+.slider::before{transform:translateX(20px)}
+
+/* History */
+.history{margin-top:24px}
+.hist-title{font-size:12px;font-weight:700;color:var(--text2);margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.hist-title::after{content:'';flex:1;height:1px;background:var(--border)}
+.hist-item{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--card);border:1px solid var(--border);border-radius:10px;margin-bottom:6px;font-family:var(--mono);font-size:13px;color:var(--text2);cursor:pointer;transition:all var(--ease)}
+.hist-item:hover{border-color:var(--accent);background:var(--accent-xl)}
+.hist-item .hi-time{font-family:var(--font);font-size:11px;color:var(--text3);margin-left:auto;flex-shrink:0}
+
+.footer{text-align:center;padding:40px 20px 20px;color:var(--text3);font-size:12px;line-height:1.8}
+.footer a{color:var(--accent);text-decoration:none}
+
+@media(max-width:600px){
+  .hero{padding:36px 16px 52px}
+  .hero h1{font-size:24px}
+  .pw-text{font-size:17px}
+}
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <span class="hero-icon">🔐</span>
+  <h1>パスワード生成器</h1>
+  <p>暗号学的に安全なパスワードを<br>ブラウザ内で即座に生成。データ送信なし。</p>
+</div>
+
+<div class="pw-panel">
+  <div class="pw-display"><div class="pw-text" id="pwText"></div></div>
+  <div class="pw-actions">
+    <button class="pw-btn pw-btn-copy" id="copyBtn" onclick="copyPw()">📋 コピー</button>
+    <button class="pw-btn pw-btn-gen" onclick="generate()">🔄 再生成</button>
+  </div>
+  <div class="strength">
+    <div class="str-bar-bg"><div class="str-bar" id="strBar"></div></div>
+    <div class="str-label"><span class="str-text" id="strText"></span><span class="str-bits" id="strBits"></span></div>
+  </div>
+</div>
+
+<div class="container">
+  <div class="options">
+    <div class="opt-section">
+      <div class="opt-title">文字数</div>
+      <div class="slider-wrap">
+        <input type="range" id="lenSlider" min="4" max="128" value="20" oninput="onLenChange()">
+        <div class="slider-val" id="lenVal">20</div>
+      </div>
+    </div>
+
+    <div class="opt-section">
+      <div class="opt-title">使用する文字</div>
+      <div class="opt-row">
+        <label>大文字 <span>A-Z</span></label>
+        <label class="toggle"><input type="checkbox" id="optUpper" checked onchange="generate()"><span class="slider"></span></label>
+      </div>
+      <div class="opt-row">
+        <label>小文字 <span>a-z</span></label>
+        <label class="toggle"><input type="checkbox" id="optLower" checked onchange="generate()"><span class="slider"></span></label>
+      </div>
+      <div class="opt-row">
+        <label>数字 <span>0-9</span></label>
+        <label class="toggle"><input type="checkbox" id="optDigit" checked onchange="generate()"><span class="slider"></span></label>
+      </div>
+      <div class="opt-row">
+        <label>記号 <span>!@#$%^&*</span></label>
+        <label class="toggle"><input type="checkbox" id="optSymbol" checked onchange="generate()"><span class="slider"></span></label>
+      </div>
+      <div class="opt-row">
+        <label>紛らわしい文字を除外 <span>0Oo1lI</span></label>
+        <label class="toggle"><input type="checkbox" id="optExclude" onchange="generate()"><span class="slider"></span></label>
+      </div>
+    </div>
+  </div>
+
+  <div class="history" id="histSection" style="display:none">
+    <div class="hist-title">生成履歴（このセッション）</div>
+    <div id="histList"></div>
+  </div>
+
+  <div style="background:var(--card);border-radius:10px;padding:14px 18px;font-size:12px;color:var(--text2);line-height:1.8;margin-top:24px;border:1px solid var(--border)">
+    ※ Web Crypto API を使用した暗号学的に安全な乱数生成です。<br>
+    ※ パスワードはブラウザ内でのみ生成され、サーバーに送信されることはありません。<br>
+    ※ 履歴はページを閉じると消えます（保存されません）。
+  </div>
+
+  <footer class="footer">
+    パスワード生成器 v1.0.0<br>
+    ブラウザ完結 — データは一切送信されません<br>
+    <a href="https://jp-portal-1053500313161.asia-northeast1.run.app">日本語ツール集</a> | <a href="https://github.com/itsusan558/passgen">GitHub</a>
+  </footer>
+</div>
+
+<script>
+const UPPER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const LOWER = 'abcdefghijklmnopqrstuvwxyz';
+const DIGITS = '0123456789';
+const SYMBOLS = '!@#$%^&*()_+-=[]{}|;:,.<>?';
+const AMBIGUOUS = '0Oo1lI';
+
+let history = [];
+
+function getCharset() {
+  let chars = '';
+  if (document.getElementById('optUpper').checked) chars += UPPER;
+  if (document.getElementById('optLower').checked) chars += LOWER;
+  if (document.getElementById('optDigit').checked) chars += DIGITS;
+  if (document.getElementById('optSymbol').checked) chars += SYMBOLS;
+  if (document.getElementById('optExclude').checked) {
+    chars = chars.split('').filter(c => !AMBIGUOUS.includes(c)).join('');
+  }
+  return chars;
+}
+
+function secureRandom(max) {
+  const arr = new Uint32Array(1);
+  crypto.getRandomValues(arr);
+  return arr[0] % max;
+}
+
+function generate() {
+  const charset = getCharset();
+  if (!charset) { document.getElementById('pwText').textContent = '文字種を1つ以上選択してください'; return; }
+
+  const len = parseInt(document.getElementById('lenSlider').value);
+  let pw = '';
+
+  // Ensure at least one of each selected type
+  const types = [];
+  if (document.getElementById('optUpper').checked) types.push(UPPER);
+  if (document.getElementById('optLower').checked) types.push(LOWER);
+  if (document.getElementById('optDigit').checked) types.push(DIGITS);
+  if (document.getElementById('optSymbol').checked) types.push(SYMBOLS);
+
+  // Pick one from each required type
+  const required = types.map(t => {
+    let c = t;
+    if (document.getElementById('optExclude').checked) c = c.split('').filter(ch => !AMBIGUOUS.includes(ch)).join('');
+    return c[secureRandom(c.length)];
+  });
+
+  // Fill remaining
+  for (let i = required.length; i < len; i++) {
+    required.push(charset[secureRandom(charset.length)]);
+  }
+
+  // Shuffle (Fisher-Yates)
+  for (let i = required.length - 1; i > 0; i--) {
+    const j = secureRandom(i + 1);
+    [required[i], required[j]] = [required[j], required[i]];
+  }
+
+  pw = required.slice(0, len).join('');
+  displayPw(pw);
+  calcStrength(pw, charset.length);
+  addHistory(pw);
+}
+
+function displayPw(pw) {
+  const el = document.getElementById('pwText');
+  el.innerHTML = pw.split('').map(c => {
+    if (/[A-Z]/.test(c)) return `<span class="ch-upper">${esc(c)}</span>`;
+    if (/[0-9]/.test(c)) return `<span class="ch-digit">${esc(c)}</span>`;
+    if (/[a-z]/.test(c)) return `<span class="ch-lower">${esc(c)}</span>`;
+    return `<span class="ch-symbol">${esc(c)}</span>`;
+  }).join('');
+}
+
+function calcStrength(pw, poolSize) {
+  const bits = Math.floor(pw.length * Math.log2(poolSize));
+  const bar = document.getElementById('strBar');
+  const txt = document.getElementById('strText');
+  const bitsEl = document.getElementById('strBits');
+
+  let pct, color, label;
+  if (bits < 40) { pct = 20; color = '#ef4444'; label = '弱い'; }
+  else if (bits < 60) { pct = 40; color = '#f59e0b'; label = 'まあまあ'; }
+  else if (bits < 80) { pct = 60; color = '#eab308'; label = '普通'; }
+  else if (bits < 100) { pct = 80; color = '#22c55e'; label = '強い'; }
+  else { pct = 100; color = '#059669'; label = '非常に強い'; }
+
+  bar.style.width = pct + '%';
+  bar.style.background = color;
+  txt.textContent = label;
+  txt.style.color = color;
+  bitsEl.textContent = `${bits} bits エントロピー`;
+}
+
+function copyPw() {
+  const pw = document.getElementById('pwText').textContent;
+  navigator.clipboard.writeText(pw).then(() => {
+    const btn = document.getElementById('copyBtn');
+    btn.classList.add('copied');
+    btn.innerHTML = '✅ コピーしました';
+    setTimeout(() => { btn.classList.remove('copied'); btn.innerHTML = '📋 コピー'; }, 2000);
+  });
+}
+
+function addHistory(pw) {
+  const now = new Date();
+  const time = `${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')}`;
+  history.unshift({pw, time});
+  if (history.length > 10) history.pop();
+  renderHistory();
+}
+
+function renderHistory() {
+  const section = document.getElementById('histSection');
+  const list = document.getElementById('histList');
+  if (history.length <= 1) { section.style.display = 'none'; return; }
+  section.style.display = '';
+  list.innerHTML = history.slice(1).map(h =>
+    `<div class="hist-item" onclick="navigator.clipboard.writeText('${esc(h.pw)}')" title="クリックでコピー">${esc(h.pw.length > 40 ? h.pw.slice(0,40) + '...' : h.pw)}<span class="hi-time">${h.time}</span></div>`
+  ).join('');
+}
+
+function onLenChange() {
+  document.getElementById('lenVal').textContent = document.getElementById('lenSlider').value;
+  generate();
+}
+
+function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+
+generate();
+</script>
+</body>
+</html>
